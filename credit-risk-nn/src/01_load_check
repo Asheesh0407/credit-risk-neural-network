@@ -1,0 +1,38 @@
+from pathlib import Path
+import pandas as pd
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT_DIR / "data" / "Loan_approval_data_2025.csv"
+
+print("Looking for file at:", DATA_PATH)
+
+df = pd.read_csv(DATA_PATH)
+
+print("✅ Dataset loaded successfully")
+print("Shape:", df.shape)
+print(df.head())
+
+
+print("✅ Loaded:", DATA_PATH)
+print("Shape (rows, cols):", df.shape)
+print("\nColumns:\n", df.columns.tolist())
+
+print("\n--- Dtypes ---")
+print(df.dtypes)
+
+print("\n--- Missing values (top) ---")
+missing = df.isna().sum().sort_values(ascending=False)
+print(missing.head(15))
+
+# Target check
+TARGET = "loan_status"
+if TARGET not in df.columns:
+    raise ValueError(f"❌ Target column '{TARGET}' not found. Found columns: {df.columns.tolist()}")
+
+print("\n--- Target distribution (loan_status) ---")
+print(df[TARGET].value_counts(dropna=False))
+print("\nTarget ratio (%):")
+print((df[TARGET].value_counts(normalize=True) * 100).round(2))
+
+print("\n--- Quick preview ---")
+print(df.head(5))

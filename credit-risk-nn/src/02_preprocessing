@@ -1,0 +1,91 @@
+from pathlib import Path
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+
+# ---------------------------
+# Load data
+# ---------------------------
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATA_PATH = ROOT_DIR / "data" / "Loan_approval_data_2025.csv"
+
+df = pd.read_csv(DATA_PATH)
+
+# ---------------------------
+# Basic cleanup
+# ---------------------------
+df = df.drop(columns=["customer_id"])  # drop ID
+
+X = df.drop(columns=["loan_status"])
+y = df["loan_status"].astype(int)
+
+# ---------------------------
+# Split columns
+# ---------------------------
+categorical_cols = X.select_dtypes(include=["object"]).columns.tolist()
+numerical_cols = X.select_dtypes(include=["int64", "float64"]).columns.tolist()
+
+print("Categorical columns:", categorical_cols)
+print("Numerical columns:", numerical_cols)
+
+# ---------------------------
+# Pipelines (even if no missing, keep safe)
+# ---------------------------
+numeric_pipe = Pipeline(steps=[
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
+
+categorical_pipe = Pipeline(steps=[
+    ("imputer", SimpleImputer(strategy="most_frequent")),
+    ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False))
+])
+
+preprocessor = ColumnTransformer(
+    transformers=[
+        ("num", numeric_pipe, numerical_cols),
+        ("cat", categorical_pipe, categorical_cols)
+    ],
+    remainder="drop"
+)
+
+# ---------------------------
+# Train/test split
+# ---------------------------
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42,
+    stratify=y
+)
+
+# ---------------------------
+# Fit/transform
+# ---------------------------
+X_train_p = preprocessor.fit_transform(X_train)
+X_test_p = preprocessor.transform(X_test)
+
+# Convert to float32 for PyTorch
+X_train_p = X_train_p.astype(np.float32)
+X_test_p = X_test_p.astype(np.float32)
+y_train = y_train.to_numpy().astype(np.float32)
+y_test = y_test.to_numpy().astype(np.float32)
+
+print("\n✅ Preprocessing done")
+print("X_train:", X_train_p.shape, X_train_p.dtype)
+print("X_test :", X_test_p.shape, X_test_p.dtype)
+print("y_train:", y_train.shape, y_train.dtype)
+print("y_test :", y_test.shape, y_test.dtype)
+
+# Optional: save for next step
+np.save(ROOT_DIR / "data" / "X_train.npy", X_train_p)
+np.save(ROOT_DIR / "data" / "X_test.npy", X_test_p)
+np.save(ROOT_DIR / "data" / "y_train.npy", y_train)
+np.save(ROOT_DIR / "data" / "y_test.npy", y_test)
+
+print("\n✅ Saved: X_train.npy, X_test.npy, y_train.npy, y_test.npy in /data")
