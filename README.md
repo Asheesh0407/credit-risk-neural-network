@@ -27,4 +27,4 @@ This project implements a neural network–based credit risk assessment model us
 - Matplotlib
 
 ## Author
-Group 06 – BIA 5302 (Academic Project)
+Asheesh Kumar / https://www.linkedin.com/in/asheesh-kumar-6944a2219/
